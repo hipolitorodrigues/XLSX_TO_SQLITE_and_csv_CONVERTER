@@ -69,6 +69,25 @@ try {
     $pthContent = "python313.zip`r`n.`r`nDLLs`r`nLib`r`nLib/site-packages`r`nimport site`r`n"
     [System.IO.File]::WriteAllText($pthPath, $pthContent, [System.Text.Encoding]::ASCII)
 
+    # 6.5. Criar sitecustomize.py para isolamento completo de pacotes do usuário
+    Write-Host "[6.5] Criando sitecustomize.py para garantir isolamento..." -ForegroundColor Yellow
+    $siteCustomizePath = Join-Path $targetLib "sitecustomize.py"
+    $siteCustomizeContent = @"
+import sys
+import site
+import os
+
+# Disable user site-packages loading
+site.ENABLE_USER_SITE = False
+
+# Remove any user-site directories already added to sys.path
+user_base = site.getuserbase()
+if user_base:
+    user_base_abs = os.path.abspath(user_base).lower()
+    sys.path = [p for p in sys.path if not os.path.abspath(p).lower().startswith(user_base_abs)]
+"@
+    [System.IO.File]::WriteAllText($siteCustomizePath, $siteCustomizeContent, [System.Text.Encoding]::UTF8)
+
     # 7. Instalar o Pip nativamente no ambiente
     Write-Host "[7/7] Instalação Nativa do Pip no ambiente '$TargetDir'..." -ForegroundColor Yellow
     $pythonExe = Join-Path $TargetDir "python.exe"

@@ -61,8 +61,9 @@ The package includes a 1-click automation system to recreate or generate new, fu
 3. **Isolated Extraction:** Extracts Python directly into the target directory (`env01`).
 4. **Tkinter Setup:** Extracts and organizes GUI DLLs (`_tkinter.pyd`, `tcl86t.dll`, `tk86t.dll`, `zlib1.dll`) and theme libraries (`tcl8.6` and `tk8.6/ttk`).
 5. **Path Configuration:** Generates a clean ASCII `python313._pth` file enabling `DLLs`, `Lib`, `site-packages` folders, and `import site`.
-6. **Native Pip Installation:** Executes `pip` installation directly inside the isolated environment.
-7. **Cleanup:** Automatically deletes all temporary download files (`.zip`, `.msi`, `.py`) from disk upon completion.
+6. **Host Isolation Setup:** Generates a custom `sitecustomize.py` file that prevents the environment from loading global Python packages installed in the host computer's `%APPDATA%` directory, guaranteeing a 100% clean and portable runtime.
+7. **Native Pip Installation:** Executes `pip` installation directly inside the isolated environment.
+8. **Cleanup:** Automatically deletes all temporary download files (`.zip`, `.msi`, `.py`) from disk upon completion.
 
 ---
 
