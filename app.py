@@ -181,6 +181,7 @@ class LauncherApp:
         # Determine the python executable inside env01
         python_exe = os.path.join(base_dir, "env01", "pythonw.exe")
         if not os.path.exists(python_exe):
+            # If env01 is not found in the root, look inside the Scripts folder (Windows default)
             python_exe = os.path.join(base_dir, "env01", "Scripts", "pythonw.exe")
         if not os.path.exists(python_exe):
             python_exe = "pythonw"  # Fallback to system path if env01 is missing
