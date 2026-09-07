@@ -407,7 +407,9 @@ class ConverterApp:
             if float(val).is_integer():
                 return str(int(val))
             return str(val)
-        return str(val)
+        text = str(val)
+        # Excel cells may contain line breaks; flatten them so each CSV row is one physical line
+        return text.replace('\r\n', ' ').replace('\r', ' ').replace('\n', ' ')
 
     def convert_files(self):
         target = self.selected_dir.get().strip()
