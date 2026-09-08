@@ -1,9 +1,12 @@
 import os
+import re
 import sys
 import csv
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import pandas as pd
+
+ILLEGAL_CHARACTERS_RE = re.compile(r"[\000-\010]|[\013\014]|[\016-\037]")
 
 class ConverterApp:
     def __init__(self, root):
@@ -414,8 +417,35 @@ class ConverterApp:
                     break
         
         # Read file with determined settings
-        df = pd.read_csv(file_path, encoding=used_encoding, sep=delimiter)
+        df = pd.read_csv(file_path, encoding=used_encoding, sep=delimiter, low_memory=False)
         return df
+
+    def sanitize_excel_text(self, text):
+        return ILLEGAL_CHARACTERS_RE.sub("", text)
+
+    def format_val_for_excel(self, val):
+        if pd.isna(val):
+            return ''
+        if isinstance(val, str):
+            normalized = val.strip().lower()
+            if normalized == 'true':
+                return 'true'
+            if normalized == 'false':
+                return 'false'
+            return self.sanitize_excel_text(val)
+        return val
+
+    def prepare_df_for_excel(self, df):
+        # Write booleans as lowercase text (matches CRM exports) instead of
+        # native Excel booleans, which often display as blank cells.
+        df_out = df.copy()
+        for col in df_out.columns:
+            if pd.api.types.is_bool_dtype(df_out[col]):
+                df_out[col] = df_out[col].map({True: 'true', False: 'false'})
+
+        # Remove XML-illegal control characters that abort openpyxl writes and
+        # leave later columns (including booleans) empty in the output file.
+        return df_out.map(self.format_val_for_excel)
 
     def convert_files(self):
         target = self.selected_dir.get().strip()
@@ -455,6 +485,7 @@ class ConverterApp:
             try:
                 # Read CSV safely with auto-detected settings
                 df = self.read_csv_safely(file_path)
+                df = self.prepare_df_for_excel(df)
                 
                 # Write to Excel with single Sheet1
                 with pd.ExcelWriter(xlsx_path, engine="openpyxl") as writer:
@@ -465,6 +496,11 @@ class ConverterApp:
                 self.root.update_idletasks()
                 
             except Exception as e:
+                if os.path.exists(xlsx_path):
+                    try:
+                        os.remove(xlsx_path)
+                    except OSError:
+                        pass
                 self.log(f"   [-] Failed to convert {f}: {str(e)}", "error")
                 self.root.update_idletasks()
         
